@@ -28,5 +28,6 @@ export default defineConfig([
     'release/**',
     'node_modules/**',
     'scripts/**',
+    'tools/**',
   ]),
 ]);

@@ -1,4 +1,4 @@
-import { KeyRound, LogOut, MessageSquare, RadioTower, Search, ShieldCheck, UserCircle, Users } from 'lucide-react';
+import { KeyRound, LogOut, MessageSquare, QrCode, RadioTower, Search, ShieldCheck, UserCircle, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { User } from '../../api/types';
@@ -93,6 +93,11 @@ export default function Rail({ tab, onTabChange, unread, wsStatus, user, onChang
       </div>
 
       <div className="flex-1" />
+
+      {/* 二维码转化 */}
+      <RailButton label="二维码转化" onClick={() => navigate('/qrcode')}>
+        <QrCode size={18} strokeWidth={1.75} />
+      </RailButton>
 
       {/* 历史消息搜索 */}
       <RailButton label="搜索历史消息" onClick={onSearch}>

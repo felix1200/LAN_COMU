@@ -5,6 +5,7 @@ import Toaster from './components/Toaster';
 import AdminPage from './pages/AdminPage';
 import ChatPage from './pages/ChatPage';
 import LoginPage from './pages/LoginPage';
+import QrCodePage from './pages/QrCodePage';
 import RegisterPage from './pages/RegisterPage';
 import { useAuth } from './store/auth';
 
@@ -53,6 +54,7 @@ export default function App() {
         <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
         <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
         <Route path="/chat" element={<RequireAuth><ChatPage /></RequireAuth>} />
+        <Route path="/qrcode" element={<RequireAuth><QrCodePage /></RequireAuth>} />
         <Route path="/admin" element={<RequireAuth admin><AdminPage /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/chat" replace />} />
       </Routes>

@@ -20,19 +20,21 @@
 │   ├── hub.ts             # userId→sockets 注册表；sendToUser/sendToConversation/broadcastAll
 │   ├── util.ts            # ah（async 路由包装）与 HttpError
 │   ├── services/          # messages.ts / conversations.ts（DTO 组装，REST 与 WS 复用）
-│   ├── routes/            # auth / users / conversations(含消息与已读) / files / admin / index
+│   ├── routes/            # auth / users / conversations(含消息与已读) / files / admin / qrcode / index
 │   └── ws/                # registry.ts（端点注册+upgrade 分发，独立模块避免循环依赖）
 │                          # chat.ts（/ws/chat：鉴权、在线状态、消息收发、已读、typing、心跳）
 │                          # index.ts（setupWsEndpoints 编排）
 ├── src/                   # 前端 SPA
-│   ├── main.tsx / App.tsx # 入口与路由守卫（/login /register /chat /admin）
+│   ├── main.tsx / App.tsx # 入口与路由守卫（/login /register /chat /qrcode /admin）
 │   ├── api/               # client.ts（fetch 封装、401 广播、文件 blob 下载）与 types.ts（DTO）
 │   ├── store/auth.tsx     # 登录态（localStorage token + /api/auth/me 恢复）
 │   ├── store/chat.tsx     # 聊天中枢：WS 连接、会话/消息/未读/在线/typing/已读、乐观发送
 │   ├── lib/               # ws.ts（断线重连+心跳）、format.ts、toast.ts
-│   ├── pages/             # LoginPage / RegisterPage / ChatPage / AdminPage
+│   ├── pages/             # LoginPage / RegisterPage / ChatPage / QrCodePage / AdminPage
+│   ├── version.ts         # APP_VERSION 前端版本号（登录页底部展示，便于确认是否加载最新包）
 │   └── components/chat/   # Rail / ConversationList / ContactsPanel / ChatWindow / MessageItem /
 │                          # Composer / CreateGroupModal / GroupInfoPanel / ChangePasswordModal
+├── tools/recover/         # 二维码恢复程序（recover.js + pkg 打包 recover.exe，独立 Windows 可执行）
 ├── database/schema.sql    # 与 db.ts 一致的建表语句（供手动导入）
 ├── scripts/               # dev/build/start（.sh+.ps1 双套）、api-smoke.sh、ws-smoke.mjs
 └── uploads/               # 聊天文件存储（运行时创建，勿入库）
@@ -46,6 +48,7 @@
 - **搜索**：`GET /api/conversations/search?q=&limit=&before=`（注意参数名 `q`）检索本用户参与会话的历史文字消息；用户搜索见 `GET /api/users?keyword=`。
 - **头像**：`POST /users/me/avatar`（multer 字段名 `file`，≤2MB，jpg/png/webp）+ `DELETE /users/me/avatar`；`users.avatar` 存 files.id；头像经 `GET /api/files/:id?inline=1` 内联展示。
 - **文件**：≤100MB；下载需上传者本人或会话成员，前端一律 `fetch`+`blob`（禁裸 `<a download>`）；`GET /api/files/:id?inline=1` 对图片文件以内联流返回（供聊天图片预览），非图片仍 `attachment`。
+- **二维码转化**：`POST /api/qrcode/encode`（authRequired + multer 字段 `file`，≤2MB，memoryStorage）按 2048 字节/块生成带顺序二维码，返回 `jobId/totalFrames/dataChunks`；`GET /api/qrcode/:jobId/:name`（jobId 为随机凭证、不校验登录）`name=download` 打包 ZIP（STORE），否则校验 `/^\d{4}\.png$/` 返回单张 PNG；编码协议 `序号:总块数:base64`，序号 0 为元信息（原始文件名），1..N 为数据块；恢复程序 `tools/recover/recover.js`（jsqr+pngjs）按序解码拼接还原，`pkg --targets node18-win-x64 --no-bytecode --public` 打包成 `recover.exe`。
 - **管理员**：仅「注册审核」+「用户管理」两个面板；**无**群聊管理/统计/硬删除；删除账号 = `disable`（标记禁用、保留历史聊天记录），已删除用户不可重新删除。
 - **首次登录强制改密**：种子管理员创建时 `users.must_change_password=1`；登录/`/auth/me` 返回 `mustChangePassword`；前端 `App` 路由守卫在 `user.mustChangePassword` 为真时强制渲染 `FirstLoginPasswordChange`（未改密无法进入任何业务/管理界面）；`PUT /auth/password` 与管理员 `reset-password` 均会将该标志置 `0`。
 
